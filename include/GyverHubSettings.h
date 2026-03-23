@@ -15,6 +15,11 @@
 
 // UI widget IDs and labels.
 #define GH_WIDGET_STRIP_TEST_MODE_ID "strip_test_mode"
+#define GH_WIDGET_STRIP_ON_ID "strip_on"
+#define GH_WIDGET_BRIGHTNESS_ID "brightness"
+#define GH_WIDGET_HUE_SHIFT_ID "hue_shift"
+#define GH_WIDGET_SATURATION_ID "saturation"
+#define GH_WIDGET_RESET_CALIB_ID "reset_calib"
 #define GH_WIDGET_COLOR_ID "sensor_color"
 #define GH_WIDGET_RGB_ID "sensor_rgb"
 #define GH_WIDGET_RAW_ID "sensor_raw"

@@ -26,5 +26,10 @@ void renderStripZoned(
     uint8_t numZones,
     const CRGB* colors);
 
+// Apply hue rotation and saturation scaling to a raw sensor color.
+// hueShift: -127..+127 (additive hue rotation in FastLED units, 0 = no change)
+// saturation: 0..255 (0 = greyscale, 255 = full color, applied as a multiplier)
+CRGB calibrateColor(CRGB color, int hueShift, int saturation);
+
 } // namespace color_helpers
 

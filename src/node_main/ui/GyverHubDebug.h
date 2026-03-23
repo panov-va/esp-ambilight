@@ -2,17 +2,18 @@
 
 #include <GyverHub.h>
 
+#include "../StripSettings.h"
 #include "../sensors/SensorRing.h"
 
 // GyverHub presenter for multi-sensor ambilight debug widgets.
 class GyverHubDebugUi {
  public:
-  explicit GyverHubDebugUi(sensor_ring::SensorRing& sensors);
+  GyverHubDebugUi(sensor_ring::SensorRing& sensors, StripSettings& stripSettings);
 
   void attach(GyverHub& hub);
   void update();
 
-  // Returns true while the LED test-chase mode is active.
+  // Returns true while the LED test/aurora mode is active.
   bool isTestMode() const { return testMode_; }
 
  private:
@@ -21,6 +22,7 @@ class GyverHubDebugUi {
   void syncLocalState();
 
   sensor_ring::SensorRing& sensors_;
+  StripSettings& stripSettings_;
   GyverHub* hub_ = nullptr;
 
   bool testMode_ = true;  // starts in test mode so the strip is visible immediately
@@ -30,6 +32,9 @@ class GyverHubDebugUi {
 
   uint32_t sentColorHex_[sensor_ring::kSensorCount];
   char sentDiagText_[256];
+
+  // Shadow for change detection — used to trigger NVS save.
+  StripSettings prevSettings_;
 
   static GyverHubDebugUi* instance_;
 };

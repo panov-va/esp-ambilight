@@ -49,5 +49,14 @@ void renderStripZoned(
   FastLED.show();
 }
 
+CRGB calibrateColor(CRGB color, int hueShift, int saturation) {
+  CHSV hsv = rgb2hsv_approximate(color);
+  hsv.hue = (uint8_t)((int16_t)hsv.hue + hueShift);
+  hsv.sat = (uint8_t)constrain((int32_t)hsv.sat * saturation / 255, 0, 255);
+  CRGB result;
+  hsv2rgb_rainbow(hsv, result);
+  return result;
+}
+
 } // namespace color_helpers
 

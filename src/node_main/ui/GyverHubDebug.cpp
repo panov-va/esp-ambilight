@@ -4,6 +4,8 @@
 
 #include <GyverHubSettings.h>
 
+#include "../StripSettings.h"
+
 namespace {
 
 const char* const kColorWidgetIds[sensor_ring::kSensorCount] = {
@@ -33,14 +35,16 @@ const char* const kSensorUiLabels[sensor_ring::kSensorCount] = {
 
 GyverHubDebugUi* GyverHubDebugUi::instance_ = nullptr;
 
-GyverHubDebugUi::GyverHubDebugUi(sensor_ring::SensorRing& sensors)
-    : sensors_(sensors) {
+GyverHubDebugUi::GyverHubDebugUi(sensor_ring::SensorRing& sensors,
+                                  StripSettings& stripSettings)
+    : sensors_(sensors), stripSettings_(stripSettings) {
   for (uint8_t i = 0; i < sensor_ring::kSensorCount; i++) {
     colorHex_[i] = gh::Color(0, 0, 0).getHEX();
     sentColorHex_[i] = 0xFFFFFFFFu;
   }
   diagText_[0] = '\0';
   sentDiagText_[0] = '\0';
+  prevSettings_ = stripSettings_;
 }
 
 void GyverHubDebugUi::attach(GyverHub& hub) {
@@ -65,6 +69,15 @@ void GyverHubDebugUi::update() {
     strncpy(sentDiagText_, diagText_, sizeof(sentDiagText_) - 1);
     sentDiagText_[sizeof(sentDiagText_) - 1] = '\0';
   }
+
+  // Persist settings to NVS if anything changed via the UI.
+  if (stripSettings_.brightness != prevSettings_.brightness ||
+      stripSettings_.hueShift   != prevSettings_.hueShift   ||
+      stripSettings_.saturation != prevSettings_.saturation ||
+      stripSettings_.stripOn    != prevSettings_.stripOn) {
+    strip_settings::save(stripSettings_);
+    prevSettings_ = stripSettings_;
+  }
 }
 
 void GyverHubDebugUi::buildThunk(gh::Builder& b) {
@@ -78,11 +91,44 @@ void GyverHubDebugUi::build(gh::Builder& b) {
 
   b.Title(GH_TITLE_TEXT);
 
+  // ── Strip controls ──────────────────────────────────────────────────────
   if (b.beginRow()) {
-    b.Switch_(GH_WIDGET_STRIP_TEST_MODE_ID, &testMode_).label("Test mode (chase)").size(3);
+    b.Switch_(GH_WIDGET_STRIP_TEST_MODE_ID, &testMode_).label("Test (aurora)").size(2);
+    b.Switch_(GH_WIDGET_STRIP_ON_ID, &stripSettings_.stripOn).label("Strip on").size(1);
     b.endRow();
   }
 
+  // ── Calibration sliders ─────────────────────────────────────────────────
+  if (b.beginRow()) {
+    b.Slider_(GH_WIDGET_BRIGHTNESS_ID, &stripSettings_.brightness)
+        .label("Brightness")
+        .range(10, 255, 1)
+        .size(3);
+    b.endRow();
+  }
+  if (b.beginRow()) {
+    b.Slider_(GH_WIDGET_HUE_SHIFT_ID, &stripSettings_.hueShift)
+        .label("Hue shift")
+        .range(-127, 127, 1)
+        .size(3);
+    b.endRow();
+  }
+  if (b.beginRow()) {
+    b.Slider_(GH_WIDGET_SATURATION_ID, &stripSettings_.saturation)
+        .label("Saturation")
+        .range(0, 255, 1)
+        .size(3);
+    b.endRow();
+  }
+  if (b.beginRow()) {
+    if (b.Button_(GH_WIDGET_RESET_CALIB_ID).label("Reset calibration").size(3).click()) {
+      strip_settings::resetCalib(stripSettings_);
+      prevSettings_ = stripSettings_;
+    }
+    b.endRow();
+  }
+
+  // ── Sensor gate / dark calibration ──────────────────────────────────────
   if (b.beginRow()) {
     b.Spinner_(GH_WIDGET_GATE_LOW_ID, &settings.clearGateLow)
         .label("Gate low")
@@ -110,7 +156,7 @@ void GyverHubDebugUi::build(gh::Builder& b) {
     b.endRow();
   }
 
-  // TV-like layout:
+  // ── Sensor color layout (TV shape) ──────────────────────────────────────
   // Top row:    4 TL, 5 T, 6 TR
   // Middle row: 3 L,  TV,  7 R
   // Bottom row: 2 BL, 1 B, 8 BR
