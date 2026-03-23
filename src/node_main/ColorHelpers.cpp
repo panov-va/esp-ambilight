@@ -31,5 +31,23 @@ void renderStrip(CRGB* leds, uint16_t stripLedCount, uint16_t activeLedCount, co
   FastLED.show();
 }
 
+void renderStripZoned(
+    CRGB* leds,
+    uint16_t count,
+    const LedZone* zones,
+    uint8_t numZones,
+    const CRGB* colors) {
+  if (!leds || count == 0 || !zones || numZones == 0 || !colors) return;
+
+  fill_solid(leds, count, CRGB::Black);
+  for (uint8_t z = 0; z < numZones; z++) {
+    const uint16_t first = zones[z].first;
+    const uint16_t last  = zones[z].last;
+    if (first >= count || last >= count || last < first) continue;
+    fill_solid(leds + first, last - first + 1, colors[zones[z].sensor]);
+  }
+  FastLED.show();
+}
+
 } // namespace color_helpers
 
